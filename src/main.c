@@ -1,3 +1,4 @@
+#define _GNU_SOURCE
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -45,6 +46,14 @@ int main(int argc, char *argv[])
 
 void handle_TYPE(char *command, const char **builtinCmd, const size_t n)
 {
+  //* A copy of the command is needed because strtok modifies the string,
+  //* and we need to use strtok_r (or equivalent) in the PATH loop,
+  //* which operates on a separate copy.
+  char *cmd_copy = strdup(command);
+  if (!cmd_copy)
+  {
+    return;
+  }
   //* Skip the "type" keyword
   strtok(command, " ");
   //* Get the first argument
@@ -69,10 +78,14 @@ void handle_TYPE(char *command, const char **builtinCmd, const size_t n)
       const char *path = getenv("PATH");
       if (path)
       {
+        //* Use a local copy of path for tokenization
         char *pathCopy = strdup(path);
         if (pathCopy)
         {
-          char *dir = strtok(pathCopy, ":");
+          //* Use strtok_r for thread-safe/re-entrant tokenization
+          //* to avoid interfering with the outer strtok for `cmd`
+          char *saveptr_path = NULL;
+          char *dir = strtok_r(pathCopy, ":", &saveptr_path);
           while (dir != NULL)
           {
             char full_path[_1KB_SIZE_];
@@ -83,7 +96,7 @@ void handle_TYPE(char *command, const char **builtinCmd, const size_t n)
               isFound = true;
               break;
             }
-            dir = strtok(NULL, ":");
+            dir = strtok_r(NULL, ":", &saveptr_path);
           }
         }
         free(pathCopy);
@@ -91,11 +104,13 @@ void handle_TYPE(char *command, const char **builtinCmd, const size_t n)
     }
     if (!isFound)
     {
-      printf("%s: command not found\n", cmd);
+      printf("%s: not found\n", cmd);
     }
     //* Move to the next command token
     cmd = strtok(NULL, " ");
   }
+  //* Free the command copy used for the outer strtok
+  free(cmd_copy);
 }
 void handle_ECHO(char *command)
 {
