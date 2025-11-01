@@ -56,7 +56,7 @@ void handle_TYPE(char *command, const char **builtinCmd, const size_t n)
     {
       if ((strcmp(cmd, builtinCmd[i])) == 0)
       {
-        printf("%s is a builtin command\n", cmd);
+        printf("%s is a shell builtin\n", cmd);
         isFound = true;
         // continue;
         break;
