@@ -2,9 +2,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdbool.h>
+#include <unistd.h>
 
 #define ARRAY_LENGTH(arr) ((sizeof(arr)) / sizeof(arr[0]))
-
+#define _1KB_SIZE_ 1024
 void handle_Exit(char *command);
 void handle_ECHO(char *command);
 void handle_TYPE(char *command, const char **builtinCmd, const size_t n);
@@ -17,25 +18,26 @@ int main(int argc, char *argv[])
   while (1)
   {
     printf("\e[36m$\e[0m ");
-    char command[1024];
+    char command[_1KB_SIZE_];
     fgets(command, sizeof(command), stdin);
     command[strcspn(command, "\n")] = '\0';
 
-    if (!strncmp("exit", command, 4))
+    if ((!strncmp("exit ", command, 5)) || (!strcmp("exit", command)))
     {
       handle_Exit(command);
     }
-    else if (!strncmp("echo", command, 4))
+    else if ((!strncmp("echo ", command, 5)) || (!strcmp("echo", command)))
     {
       handle_ECHO(command);
     }
-    else if (!strncmp("type", command, 4))
+    else if ((!strncmp("type ", command, 5)) || !strcmp("type", command))
     {
       handle_TYPE(command, builtinCmd, ARRAY_LENGTH(builtinCmd));
     }
     else
     {
-      printf("%s: command not found\n", command);
+      char *cmd = strtok(command, " ");
+      printf("%s: command not found\n", cmd);
     }
   }
   return 0;
@@ -43,29 +45,56 @@ int main(int argc, char *argv[])
 
 void handle_TYPE(char *command, const char **builtinCmd, const size_t n)
 {
-  char *cmd = strtok(command, " ");
-  bool isFound = false;
+  //* Skip the "type" keyword
+  strtok(command, " ");
+  //* Get the first argument
+  char *cmd = strtok(NULL, " ");
   while (cmd != NULL)
   {
-    cmd = strtok(NULL, " ");
-    if (cmd == NULL)
-    {
-      return;
-    }
+    bool isFound = false;
+
+    //* Check for builtin commands
     for (size_t i = 0; i < n; i++)
     {
       if ((strcmp(cmd, builtinCmd[i])) == 0)
       {
         printf("%s is a shell builtin\n", cmd);
         isFound = true;
-        // continue;
-        break;
+        break; //* Break from the current for loop
+      }
+    }
+    //* Now check for the PATH variable
+    if (!isFound)
+    {
+      const char *path = getenv("PATH");
+      if (path)
+      {
+        char *pathCopy = strdup(path);
+        if (pathCopy)
+        {
+          char *dir = strtok(pathCopy, ":");
+          while (dir != NULL)
+          {
+            char full_path[_1KB_SIZE_];
+            snprintf(full_path, sizeof(full_path), "%s/%s", dir, cmd);
+            if (access(full_path, X_OK) == 0)
+            {
+              printf("%s is %s\n", cmd, full_path);
+              isFound = true;
+              break;
+            }
+            dir = strtok(NULL, ":");
+          }
+        }
+        free(pathCopy);
       }
     }
     if (!isFound)
     {
-      printf("%s: not found\n", cmd);
+      printf("%s: command not found\n", cmd);
     }
+    //* Move to the next command token
+    cmd = strtok(NULL, " ");
   }
 }
 void handle_ECHO(char *command)
