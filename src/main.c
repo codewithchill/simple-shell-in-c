@@ -10,8 +10,19 @@
 #define TOKEN_COUNT 32
 #define ARRAY_LENGTH(arr) ((sizeof(arr)) / sizeof(arr[0]))
 
-const char *builtinCmd[] = {"echo", "exit", "type"};
+void handle_ECHO(char **command);
+void handle_Exit(char **command);
+void handle_TYPE(char **command);
+void handle_PWD(char **command);
+
+const char *builtinCmd[] = {"echo", "exit", "type", "pwd"};
 const size_t nBuiltinCmd = ARRAY_LENGTH(builtinCmd);
+void (*builtin_func[]) (char **) = {
+  &handle_ECHO,
+	&handle_Exit,
+	&handle_TYPE,
+	&handle_PWD
+};
 
 void handleExecutable(char **args)
 {
@@ -115,12 +126,19 @@ void handle_Exit(char **command)
 		exit(EXIT_FAILURE);
 	}
 }
+void handle_PWD(char **command)
+{
+	char cwd[_1KB_];
+	if (getcwd(cwd, sizeof(cwd)) != NULL)
+	{
+		printf("%s\n", cwd);
+	}
+	else
+	{
+		perror("getcwd() error");
+	}
+}
 
-void (*builtin_func[]) (char **) = {
-  &handle_ECHO,
-	&handle_Exit,
-	&handle_TYPE
-};
 void executeCommands(char **args)
 {
 	if (args[0] == NULL)
