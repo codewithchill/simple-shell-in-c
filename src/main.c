@@ -26,7 +26,7 @@ void handleExecutable(char **args)
 		//* Child process
 		if (execvp(args[0], args) == -1)
 		{
-			perror("Sbash: execvp");
+			printf("%s: command not found\n", args[0]);
 		}
 		exit(EXIT_FAILURE);
 	}
