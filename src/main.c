@@ -18,7 +18,7 @@ void handleExecutable(char **args)
 	pid_t pid = fork();
 	if (pid < 0)
 	{
-		perror("Sbash: fork");
+		perror("Error");
 		return;
 	}
 	if (pid == 0)
