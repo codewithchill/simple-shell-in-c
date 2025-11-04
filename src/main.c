@@ -158,6 +158,27 @@ void handle_CD(char **command)
 	}
 	else
 	{
+		if ((strncmp(command[1], "~")) == 0)
+		{
+			const char *homeDir = getenv("HOME");
+			if (homeDir != NULL)
+			{
+				char newPath[_1KB_];
+				snprintf(newPath, sizeof(newPath), "%s%s", homeDir, command[1] + 1);
+				if (chdir(newPath) != 0)
+				{
+					char buffer[_1KB_];
+					snprintf(buffer, sizeof(buffer), "cd: %s", newPath);
+					perror(buffer);
+				}
+				return;
+			}
+			else
+			{
+				fprintf(stderr, "cd: HOME not set\n");
+				return;
+			}
+		}
 		if (chdir(command[1]) != 0)
 		{
 			char buffer[_1KB_];
