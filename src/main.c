@@ -1,3 +1,5 @@
+#define _DEBUG_
+
 #define _GNU_SOURCE
 #include <stdio.h>
 #include <stdlib.h>
@@ -5,6 +7,7 @@
 #include <stdbool.h>
 #include <unistd.h>
 #include <sys/wait.h>
+#include <stddef.h>
 
 #define _1KB_ 1024
 #define TOKEN_COUNT 32
@@ -208,34 +211,148 @@ void executeCommands(char **args)
 }
 char **splitCommand(char *commandInput)
 {
+
+#ifdef _DEBUG_
+	printf("\e[36msplitCommand called with [\e[0m\e[31m%s\e[0m\e[36m]\e[0m\n", commandInput);
+#endif
+
 	int tokenCount = TOKEN_COUNT, position = 0;
-	char **tokens = malloc(tokenCount * sizeof(char *));
+
+	//* Zero initialize the argument tokens
+	char **tokens = calloc(tokenCount, sizeof(char *));
 	if (!tokens)
 	{
 		fprintf(stderr, "Error in memory allocation\n");
 		exit(EXIT_FAILURE);
 	}
-	char *token = strtok(commandInput, " ");
-	while (token != NULL)
+
+#ifdef _DEBUG_
+	printf("\e[36mMemory allocated for tokens\e[0m\n");
+#endif
+
+	char *tokenStart, *tokenEnd, *tokenNextStart, *token;
+	for (int i = 0; i < commandInput[i] != '\0'; i++) //
 	{
-		tokens[position] = token;
-		position++;
-		if (position >= tokenCount - 1)
+
+#ifdef _DEBUG_
+		printf("\e[36mEntered loop with i = %d, with commandInput[i] = %c\e[0m\n", i, commandInput[i]);
+#endif
+
+		if ((commandInput[i] == '\'') || (commandInput[i] == '\"'))
 		{
-			tokenCount += TOKEN_COUNT;
-			char **dup_tokens = realloc(tokens, tokenCount * sizeof(char *));
-			if (dup_tokens == NULL)
+
+#ifdef _DEBUG_
+			printf("\e[36mEntered if statement for quotes\e[0m\n");
+#endif
+
+			//* Start logic
+			char *nextQuote = NULL;
+			if (commandInput[i] == '\'')
+				nextQuote = strchr(&(commandInput[i + 1]), '\'');
+			else if (commandInput[i] == '\"')
+				nextQuote = strchr(&(commandInput[i + 1]), '\"');
+			if (nextQuote == NULL)
 			{
-				fprintf(stderr, "Error in memory allocation\n");
 				free(tokens);
-				exit(EXIT_FAILURE);
+				return NULL;
 			}
-			tokens = dup_tokens;
+			tokenStart = &(commandInput[i + 1]);
+			ptrdiff_t diff = (ptrdiff_t)nextQuote - 1;
+			tokenEnd = (char *)diff;
+
+#ifdef _DEBUG_
+			printf("\e[36mStart of token Creation\e[0m\n");
+			printf("\e[36mtokenStart = [\e[0m\e[31m%s\e[0m\e[36m]\e[0m\n", tokenStart);
+			printf("\e[36mTokenStart = [\e[0m\e[31m%p\e[0m\e[36m]\e[0m\n", tokenStart);
+			// printf("\e[36mtokenEnd = [\e[0m\e[31m%s\e[0m\e[36m]\e[0m\n", tokenEnd);
+			printf("\e[36mnextQuote = [\e[0m\e[31m%s\e[0m\e[36m]\e[0m\n", nextQuote);
+			printf("\e[36mnextQuote = [\e[0m\e[31m%p\e[0m\e[36m]\e[0m\n", nextQuote);
+			printf("\e[36mcommand[i] = [\e[0m\e[31m%s\e[0m\e[36m]\e[0m\n", &(commandInput[i]));
+			printf("\e[36mcommand[i] = [\e[0m\e[31m%p\e[0m\e[36m]\e[0m\n", &(commandInput[i]));
+#endif
+
+			*nextQuote = '\0';
+			tokens[position] = tokenStart;
+			position++;
+
+			if ((*(tokenEnd + 2) == ' '))
+			{
+				commandInput = (nextQuote + 2);
+				i = -1;
+				break;
+			}
+			else if ((*(tokenEnd + 2) == '\0'))
+			{
+
+#ifdef _DEBUG_
+				printf("\e[36mGot the end of command string\e[0m\n");
+#endif
+				tokens[position] = NULL;
+				return tokens;
+			}
+			else
+			{
+				*(tokenEnd + 2) = '\0';
+			}
 		}
-		token = strtok(NULL, " ");
+		else
+		{
+
+#ifdef _DEBUG_
+			printf("\e[36mEntered else statement without quotes\e[0m\n");
+#endif
+
+			for (size_t j = i; commandInput[j] != '\0'; j++)
+			{
+
+#ifdef _DEBUG_
+				printf("\e[36mEntered loop in else statement with j = %d, with commandinput[j] = %c\e[0m\n", i, commandInput[j]);
+#endif
+
+				if (commandInput[j + 1] == ' ')
+				{
+					tokenStart = &(commandInput[i]);
+					tokenEnd = &(commandInput[j]);
+
+#ifdef _DEBUG_
+					printf("\e[36mEntered if for comparing space\e[0m\n");
+					printf("\e[36mtokenStart = \e[0m\e[31m%s\e[0m\n", tokenStart);
+					printf("\e[36mtokenEnd = \e[0m\e[31m%s\e[0m\n", tokenEnd);
+#endif
+					commandInput[j + 1] = '\0';
+					tokens[position] = tokenStart;
+					position++;
+					tokenNextStart = &(commandInput[j + 2]);
+					commandInput = tokenNextStart;
+					i = -1;
+					break;
+				}
+				else if (commandInput[j + 1] == '\0')
+				{
+
+#ifdef _DEBUG_
+					printf("\e[36mGot the end of command string\e[0m\n");
+#endif
+					tokens[position] = commandInput;
+					position++;
+					tokens[position] = NULL;
+					return tokens;
+				}
+			}
+		}
 	}
 	tokens[position] = NULL;
-	return tokens;
+#ifdef _DEBUG_
+	printf("\e[36mInside splitCommand:\e[0m\n");
+	for (size_t i = 0; tokens[i] != NULL; i++)
+	{
+		printf("tokens[%ld] = [%s]\n", i, tokens[i]);
+	}
+	printf("\e[36msplitCommand completed\e[0m\n");
+#endif
+
+	// return tokens;
+	return NULL;
 }
 void cmdLoop()
 {
@@ -243,6 +360,9 @@ void cmdLoop()
 	char **args = NULL;
 	while (1)
 	{
+#ifdef _DEBUG_
+		printf("\n\e[36m==============:Loop Start:==============\e[0m\n");
+#endif
 		printf("\e[36m$\e[0m ");
 		size_t memAlloced = 0;
 		//* Get the input command
@@ -251,25 +371,55 @@ void cmdLoop()
 			perror("Sbash: getline");
 			break;
 		}
+#ifdef _DEBUG_
+		printf("\e[36mgetline success\e[0m\n");
+#endif
 		//* Remove the trailing newline character
 		inputCommand[strcspn(inputCommand, "\n")] = '\0';
 
 		//* Split the command into arguments
 		args = splitCommand(inputCommand);
-
-		executeCommands(args);
-
-		free(args);
-		free(inputCommand);
-		args = NULL;
-		inputCommand = NULL;
+		if (args != NULL)
+		{
+#ifdef _DEBUG_
+			printf("\e[36mInside cmdLoop:\e[0m\n");
+			for (size_t i = 0; args[i] != NULL; i++)
+			{
+				printf("\e[36mtokens[%ld] = [%s]\e[0m\n", i, args[i]);
+			}
+			printf("\e[36msplitCommand success\e[0m\n");
+#endif
+			executeCommands(args);
+#ifdef _DEBUG_
+			printf("\e[36mCommand executed\e[0m\n");
+#endif
+			free(args);
+			free(inputCommand);
+			args = NULL;
+			inputCommand = NULL;
+		}
+#ifdef _DEBUG_
+		else
+		{
+			printf("\e[36msplitCommand error with NULL\e[0m\n");
+		}
+		printf("\e[36m==============:Loop End:==============\e[0m\n\n");
+#endif
 	}
 }
 
-int main(int argc, char *argv[])
+int main(void)
 {
 	// Flush after every printf
 	setbuf(stdout, NULL);
+#ifdef _DEBUG_
+	printf("================:\e[36mDebug mode is ON\e[0m:================\n");
+#endif
 	cmdLoop();
+
+#ifdef _DEBUG_
+	printf("\e[36mExiting program\e[0m\n");
+#endif
+
 	return EXIT_SUCCESS;
 }
