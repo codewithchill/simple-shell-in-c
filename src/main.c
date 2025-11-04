@@ -4,95 +4,77 @@
 #include <string.h>
 #include <stdbool.h>
 #include <unistd.h>
+#include <sys/wait.h>
 
+#define _1KB_ 1024
+#define TOKEN_COUNT 32
 #define ARRAY_LENGTH(arr) ((sizeof(arr)) / sizeof(arr[0]))
-#define _1KB_SIZE_ 1024
-void handle_Exit(char *command);
-void handle_ECHO(char *command);
-void handle_TYPE(char *command, const char **builtinCmd, const size_t n);
 
-int main(int argc, char *argv[])
+const char *builtinCmd[] = {"echo", "exit", "type"};
+const size_t nBuiltinCmd = ARRAY_LENGTH(builtinCmd);
+
+void handleExecutable(char **args)
 {
-	// Flush after every printf
-	setbuf(stdout, NULL);
-	const char *builtinCmd[] = {"echo", "exit", "type"};
-	while (1)
+	pid_t pid = fork();
+	if (pid < 0)
 	{
-		printf("\e[36m$\e[0m ");
-		char command[_1KB_SIZE_];
-		fgets(command, sizeof(command), stdin);
-		command[strcspn(command, "\n")] = '\0';
-
-		if ((!strncmp("exit ", command, 5)) || (!strcmp("exit", command)))
-		{
-			handle_Exit(command);
-		}
-		else if ((!strncmp("echo ", command, 5)) || (!strcmp("echo", command)))
-		{
-			handle_ECHO(command);
-		}
-		else if ((!strncmp("type ", command, 5)) || !strcmp("type", command))
-		{
-			handle_TYPE(command, builtinCmd, ARRAY_LENGTH(builtinCmd));
-		}
-		else
-		{
-			char *cmd = strtok(command, " ");
-			printf("%s: command not found\n", cmd);
-		}
-	}
-	return 0;
-}
-
-void handle_TYPE(char *command, const char **builtinCmd, const size_t n)
-{
-	//* A copy of the command is needed because strtok modifies the string,
-	//* and we need to use strtok_r (or equivalent) in the PATH loop,
-	//* which operates on a separate copy.
-	char *cmd_copy = strdup(command);
-	if (!cmd_copy)
-	{
+		perror("Sbash: fork");
 		return;
 	}
-	//* Skip the "type" keyword
-	strtok(command, " ");
-	//* Get the first argument
-	char *cmd = strtok(NULL, " ");
-	while (cmd != NULL)
+	if (pid == 0)
 	{
-		bool isFound = false;
-
-		//* Check for builtin commands
-		for (size_t i = 0; i < n; i++)
+		//* Child process
+		if (execvp(args[0], args) == -1)
 		{
-			if ((strcmp(cmd, builtinCmd[i])) == 0)
+			perror("Sbash: execvp");
+		}
+		exit(EXIT_FAILURE);
+	}
+	else
+	{
+		//* Parent process
+		int status;
+		waitpid(pid, &status, 0);
+	}
+}
+void handle_TYPE(char **command)
+{
+	if (command[1] == NULL)
+	{
+		fprintf(stderr, "type: missing operand\n");
+		return;
+	}
+	int count = 1;
+	bool isFound = false;
+	while (command[count] != NULL)
+	{
+		//* Check if built-in command */
+		for (size_t i = 0; i < nBuiltinCmd; i++)
+		{
+			if ((strcmp(command[count], builtinCmd[i])) == 0)
 			{
-				printf("%s is a shell builtin\n", cmd);
+				printf("%s is a shell builtin\n", command[count]);
 				isFound = true;
-				break; //* Break from the current for loop
+				break;
 			}
 		}
-		//* Now check for the PATH variable
 		if (!isFound)
 		{
 			const char *path = getenv("PATH");
 			if (path)
 			{
-				//* Use a local copy of path for tokenization
 				char *pathCopy = strdup(path);
 				if (pathCopy)
 				{
-					//* Use strtok_r for thread-safe/re-entrant tokenization
-					//* to avoid interfering with the outer strtok for `cmd`
 					char *saveptr_path = NULL;
 					char *dir = strtok_r(pathCopy, ":", &saveptr_path);
 					while (dir != NULL)
 					{
-						char full_path[_1KB_SIZE_];
-						snprintf(full_path, sizeof(full_path), "%s/%s", dir, cmd);
+						char full_path[_1KB_];
+						snprintf(full_path, sizeof(full_path), "%s/%s", dir, command[count]);
 						if (access(full_path, X_OK) == 0)
 						{
-							printf("%s is %s\n", cmd, full_path);
+							printf("%s is %s\n", command[count], full_path);
 							isFound = true;
 							break;
 						}
@@ -104,48 +86,123 @@ void handle_TYPE(char *command, const char **builtinCmd, const size_t n)
 		}
 		if (!isFound)
 		{
-			printf("%s: not found\n", cmd);
+			printf("%s: not found\n", command[count]);
 		}
-		//* Move to the next command token
-		cmd = strtok(NULL, " ");
+		count++;
+		isFound = false;
 	}
-	//* Free the command copy used for the outer strtok
-	free(cmd_copy);
 }
-void handle_ECHO(char *command)
+void handle_ECHO(char **command)
 {
-	char *text = strtok(command, " ");
-	while (text != NULL)
+	for (size_t i = 1; command[i] != NULL; i++)
 	{
-		text = strtok(NULL, " ");
-		if (text == NULL)
+		printf("%s", command[i]);
+		if (command[i + 1] != NULL)
 		{
-			continue;
+			printf(" ");
 		}
-		printf("%s ", text);
 	}
 	printf("\n");
 }
-void handle_Exit(char *command)
+void handle_Exit(char **command)
 {
-	char *returnCode;
-	//* Discard the first command as it is simply "exit"
-	strtok(command, " ");
-
-	returnCode = strtok(NULL, " ");
-	if (returnCode == NULL)
+	if (command[1] == NULL || (atoi(command[1]) == 0))
 	{
 		exit(EXIT_SUCCESS);
 	}
-	int exitCode;
-	if ((strcmp(returnCode, "0") != 0) && (strcmp(returnCode, "1") != 0))
-	{
-		printf("Arguments of exit not suitable...\nExiting with error code (1).\n");
-		exitCode = 1;
-	}
 	else
 	{
-		exitCode = atoi(returnCode);
+		exit(EXIT_FAILURE);
 	}
-	exit(exitCode);
+}
+
+void (*builtin_func[]) (char **) = {
+  &handle_ECHO,
+	&handle_Exit,
+	&handle_TYPE
+};
+void executeCommands(char **args)
+{
+	if (args[0] == NULL)
+	{
+		return;
+	}
+	//* Check for built-in commands
+	for (size_t i = 0; i < nBuiltinCmd; i++)
+	{
+		if ((strcmp(args[0], builtinCmd[i])) == 0)
+		{
+			(*builtin_func[i])(args);
+			return;
+		}
+	}
+	//* If not a built-in command, handle as executable
+	handleExecutable(args);
+}
+char **splitCommand(char *commandInput)
+{
+	int tokenCount = TOKEN_COUNT, position = 0;
+	char **tokens = malloc(tokenCount * sizeof(char *));
+	if (!tokens)
+	{
+		fprintf(stderr, "Error in memory allocation\n");
+		exit(EXIT_FAILURE);
+	}
+	char *token = strtok(commandInput, " ");
+	while (token != NULL)
+	{
+		tokens[position] = token;
+		position++;
+		if (position >= tokenCount - 1)
+		{
+			tokenCount += TOKEN_COUNT;
+			char **dup_tokens = realloc(tokens, tokenCount * sizeof(char *));
+			if (dup_tokens == NULL)
+			{
+				fprintf(stderr, "Error in memory allocation\n");
+				free(tokens);
+				exit(EXIT_FAILURE);
+			}
+			tokens = dup_tokens;
+		}
+		token = strtok(NULL, " ");
+	}
+	tokens[position] = NULL;
+	return tokens;
+}
+void cmdLoop()
+{
+	char *inputCommand = NULL;
+	char **args = NULL;
+	while (1)
+	{
+		printf("\e[36m$\e[0m ");
+		size_t memAlloced = 0;
+		//* Get the input command
+		if ((getline(&inputCommand, &memAlloced, stdin)) == -1)
+		{
+			perror("Sbash: getline");
+			break;
+		}
+		//* Remove the trailing newline character
+		inputCommand[strcspn(inputCommand, "\n")] = '\0';
+
+		//* Split the command into arguments
+		args = splitCommand(inputCommand);
+		
+		executeCommands(args);
+
+		free(args);
+		free(inputCommand);
+		args = NULL;
+		inputCommand = NULL;
+	}
+}
+
+int main(int argc, char *argv[])
+{
+	// Flush after every printf
+	setbuf(stdout, NULL);
+	cmdLoop();
+	return EXIT_SUCCESS;
 }
