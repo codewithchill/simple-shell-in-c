@@ -167,7 +167,7 @@ void handle_CD(char **command)
 				snprintf(newPath, sizeof(newPath), "%s%s", homeDir, command[1] + 1);
 				if (chdir(newPath) != 0)
 				{
-					char buffer[_1KB_];
+					char buffer[_1KB_ + 4];
 					snprintf(buffer, sizeof(buffer), "cd: %s", newPath);
 					perror(buffer);
 				}
