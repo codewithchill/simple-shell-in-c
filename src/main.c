@@ -158,7 +158,7 @@ void handle_CD(char **command)
 	}
 	else
 	{
-		if ((strncmp(command[1], "~")) == 0)
+		if ((strncmp(command[1], "~", 1)) == 0)
 		{
 			const char *homeDir = getenv("HOME");
 			if (homeDir != NULL)
