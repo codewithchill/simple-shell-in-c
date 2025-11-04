@@ -14,15 +14,16 @@ void handle_ECHO(char **command);
 void handle_Exit(char **command);
 void handle_TYPE(char **command);
 void handle_PWD(char **command);
+void handle_CD(char **command);
 
-const char *builtinCmd[] = {"echo", "exit", "type", "pwd"};
+const char *builtinCmd[] = {"echo", "exit", "type", "pwd", "cd"};
 const size_t nBuiltinCmd = ARRAY_LENGTH(builtinCmd);
-void (*builtin_func[]) (char **) = {
-  &handle_ECHO,
-	&handle_Exit,
-	&handle_TYPE,
-	&handle_PWD
-};
+void (*builtin_func[])(char **) = {
+		&handle_ECHO,
+		&handle_Exit,
+		&handle_TYPE,
+		&handle_PWD,
+		&handle_CD};
 
 void handleExecutable(char **args)
 {
@@ -138,6 +139,33 @@ void handle_PWD(char **command)
 		perror("getcwd() error");
 	}
 }
+void handle_CD(char **command)
+{
+	if (command[1] == NULL)
+	{
+		const char *homeDir = getenv("HOME");
+		if (homeDir != NULL)
+		{
+			if (chdir(homeDir) != 0)
+			{
+				perror("cd");
+			}
+		}
+		else
+		{
+			fprintf(stderr, "cd: HOME not set\n");
+		}
+	}
+	else
+	{
+		if (chdir(command[1]) != 0)
+		{
+			char buffer[_1KB_];
+			snprintf(buffer, sizeof(buffer), "cd: %s", command[1]);
+			perror(buffer);
+		}
+	}
+}
 
 void executeCommands(char **args)
 {
@@ -207,7 +235,7 @@ void cmdLoop()
 
 		//* Split the command into arguments
 		args = splitCommand(inputCommand);
-		
+
 		executeCommands(args);
 
 		free(args);
