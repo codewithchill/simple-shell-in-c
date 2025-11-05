@@ -7,7 +7,7 @@
 #include <sys/wait.h>
 #include <stddef.h>
 
-// #define _DEBUG_
+#define _DEBUG_
 
 #define _1KB_ 1024
 #define TOKEN_COUNT 32
@@ -231,11 +231,11 @@ char **splitCommand(char *commandInput)
 #endif
 
 	char *tokenStart, *tokenEnd, *tokenNextStart, *token;
-	for (int i = 0; i < commandInput[i] != '\0'; i++) //
+	for (int i = 0; commandInput[i] != '\0'; i++)
 	{
 
 #ifdef _DEBUG_
-		printf("\e[36mEntered loop with i = %d, with commandInput[i] = %c\e[0m\n", i, commandInput[i]);
+		printf("\e[36mEntered loop with i = %d, with commandInput[i] = %c, and command string = [%s]\e[0m\n", i, commandInput[i], &(commandInput[i]));
 #endif
 
 		if ((commandInput[i] == '\'') || (commandInput[i] == '\"'))
@@ -245,7 +245,6 @@ char **splitCommand(char *commandInput)
 			printf("\e[36mEntered if statement for quotes\e[0m\n");
 #endif
 
-			//* Start logic
 			char *nextQuote = NULL;
 			if (commandInput[i] == '\'')
 				nextQuote = strchr(&(commandInput[i + 1]), '\'');
@@ -257,29 +256,61 @@ char **splitCommand(char *commandInput)
 				return NULL;
 			}
 			tokenStart = &(commandInput[i + 1]);
-			ptrdiff_t diff = (ptrdiff_t)nextQuote - 1;
-			tokenEnd = (char *)diff;
+			tokenEnd = nextQuote - 1;
 
 #ifdef _DEBUG_
 			printf("\e[36mStart of token Creation\e[0m\n");
-			printf("\e[36mtokenStart = [\e[0m\e[31m%s\e[0m\e[36m]\e[0m\n", tokenStart);
-			printf("\e[36mTokenStart = [\e[0m\e[31m%p\e[0m\e[36m]\e[0m\n", tokenStart);
-			// printf("\e[36mtokenEnd = [\e[0m\e[31m%s\e[0m\e[36m]\e[0m\n", tokenEnd);
-			printf("\e[36mnextQuote = [\e[0m\e[31m%s\e[0m\e[36m]\e[0m\n", nextQuote);
-			printf("\e[36mnextQuote = [\e[0m\e[31m%p\e[0m\e[36m]\e[0m\n", nextQuote);
 			printf("\e[36mcommand[i] = [\e[0m\e[31m%s\e[0m\e[36m]\e[0m\n", &(commandInput[i]));
 			printf("\e[36mcommand[i] = [\e[0m\e[31m%p\e[0m\e[36m]\e[0m\n", &(commandInput[i]));
+			printf("\e[36mtokenStart = [\e[0m\e[31m%s\e[0m\e[36m]\e[0m\n", tokenStart);
+			printf("\e[36mTokenStart = [\e[0m\e[31m%p\e[0m\e[36m]\e[0m\n", tokenStart);
+			printf("\e[36mtokenEnd = [\e[0m\e[31m%s\e[0m\e[36m]\e[0m\n", tokenEnd);
+			printf("\e[36mtokenEnd = [\e[0m\e[31m%p\e[0m\e[36m]\e[0m\n", tokenEnd);
+			printf("\e[36mnextQuote = [\e[0m\e[31m%s\e[0m\e[36m]\e[0m\n", nextQuote);
+			printf("\e[36mnextQuote = [\e[0m\e[31m%p\e[0m\e[36m]\e[0m\n", nextQuote);
 #endif
 
 			*nextQuote = '\0';
 			tokens[position] = tokenStart;
 			position++;
 
+#ifdef _DEBUG_
+			//* Debug
+			printf("\e[36mAfter quotes and before further checking of spaces, EOS, or else....\e[0m\n");
+			for (size_t i = 0; tokens[i] != NULL; i++)
+			{
+				printf("%ld: %s\n", i, tokens[i]);
+			}
+#endif
+
 			if ((*(tokenEnd + 2) == ' '))
 			{
+
+#ifdef _DEBUG_
+				printf("\e[36mInside if statement for space comparison\e[0m\n");
+#endif
+
 				commandInput = (nextQuote + 2);
+				int k = 0, counter = 0;
+				while (commandInput[k + 1] == ' ')
+				{
+					commandInput = (commandInput + 1);
+					counter++;
+
+#ifdef _DEBUG_
+					printf("\e[31mInside while loop: command[%d] = [%c]\e[0m", k, commandInput[k]);
+#endif
+				}
+				if (counter > 0)
+				{
+
+					commandInput = (commandInput + 1);
+#ifdef _DEBUG_
+					printf("\e[31mInside if statement after while loop: commandInput = [%s]\e[0m", commandInput);
+#endif
+				}
 				i = -1;
-				break;
+				// break;
 			}
 			else if ((*(tokenEnd + 2) == '\0'))
 			{
@@ -292,6 +323,11 @@ char **splitCommand(char *commandInput)
 			}
 			else
 			{
+
+#ifdef _DEBUG_
+				printf("\e[36mInside else statement for if-elseif-else statement to put \'\\0\'\e[0m\n");
+#endif
+
 				*(tokenEnd + 2) = '\0';
 			}
 		}
@@ -315,7 +351,7 @@ char **splitCommand(char *commandInput)
 					tokenEnd = &(commandInput[j]);
 
 #ifdef _DEBUG_
-					printf("\e[36mEntered if for comparing space\e[0m\n");
+					printf("\e[36mEntered if for comparing the next space\e[0m\n");
 					printf("\e[36mtokenStart = \e[0m\e[31m%s\e[0m\n", tokenStart);
 					printf("\e[36mtokenEnd = \e[0m\e[31m%s\e[0m\n", tokenEnd);
 #endif
@@ -324,6 +360,24 @@ char **splitCommand(char *commandInput)
 					position++;
 					tokenNextStart = &(commandInput[j + 2]);
 					commandInput = tokenNextStart;
+					int k = 0, counter = 0;
+					while (commandInput[k + 1] == ' ')
+					{
+						commandInput = (commandInput + 1);
+						counter++;
+
+#ifdef _DEBUG_
+						printf("\e[31mInside while loop: command[%d] = [%c]\e[0m\n", k, commandInput[k]);
+#endif
+					}
+					if (counter > 0)
+					{
+
+						commandInput = (commandInput + 1);
+#ifdef _DEBUG_
+						printf("\e[31mInside if statement after while loop: commandInput = [%s]\e[0m\n", commandInput);
+#endif
+					}
 					i = -1;
 					break;
 				}
@@ -332,13 +386,29 @@ char **splitCommand(char *commandInput)
 
 #ifdef _DEBUG_
 					printf("\e[36mGot the end of command string\e[0m\n");
+					printf("\e[34m[%s]\e[0m\n", commandInput);
+					printf("\e[34m[position = %d]\e[0m\n", position);
 #endif
 					tokens[position] = commandInput;
 					position++;
 					tokens[position] = NULL;
+
+#ifdef _DEBUG_
+					printf("\e[36mInside elseif:\e[0m\n");
+					for (size_t i = 0; tokens[i] != NULL; i++)
+					{
+						printf("\e[36m[%ld]: [%s]\e[0m\n", i, tokens[i]);
+					}
+
+#endif
+
 					return tokens;
 				}
 			}
+
+#ifdef _DEBUG_
+			printf("\e[36mOutside for loop\e[0m\n");
+#endif
 		}
 	}
 	tokens[position] = NULL;
@@ -351,8 +421,7 @@ char **splitCommand(char *commandInput)
 	printf("\e[36msplitCommand completed\e[0m\n");
 #endif
 
-	// return tokens;
-	return NULL;
+	return tokens;
 }
 void cmdLoop()
 {

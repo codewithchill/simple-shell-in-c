@@ -1,6 +1,7 @@
 # User added
 .vscode
 shell
+test/
 
 # Prerequisites
 *.d
