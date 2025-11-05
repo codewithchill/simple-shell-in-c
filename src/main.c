@@ -7,7 +7,7 @@
 #include <sys/wait.h>
 #include <stddef.h>
 
-#define _DEBUG_
+// #define _DEBUG_
 
 #define _1KB_ 1024
 #define TOKEN_COUNT 32
