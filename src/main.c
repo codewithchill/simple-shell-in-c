@@ -216,7 +216,6 @@ char **splitCommand(char *commandInput)
 		fprintf(stderr, "\e[31mDANGER\e[0m: Error in memory allocation\n");
 		exit(EXIT_FAILURE);
 	}
-
 	char *tokenStart, *tokenEnd, *tokenNextStart;
 	for (int i = 0; commandInput[i] != '\0'; i++)
 	{
@@ -319,6 +318,8 @@ char **splitCommand(char *commandInput)
 						temp++;
 					}
 					i = temp - 1;
+					i--;
+					commandInput = &(commandInput[temp]);
 					break;
 				}
 				else if (commandInput[j + 1] == ' ')
