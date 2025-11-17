@@ -4,8 +4,13 @@
 #include <string.h>
 #include <stdbool.h>
 #include <unistd.h>
-#include <sys/wait.h>
 #include <stddef.h>
+
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <sys/wait.h>
+#endif
 
 #define _1KB_ 1024
 #define TOKEN_COUNT 32
