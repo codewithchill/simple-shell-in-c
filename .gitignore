@@ -2,6 +2,7 @@
 .vscode
 shell
 test/
+.idea
 
 # Prerequisites
 *.d
