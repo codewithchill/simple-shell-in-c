@@ -1,8 +1,7 @@
 # User added
-.vscode
-shell
+.vscode/
+.idea/
 test/
-.idea
 
 # Prerequisites
 *.d
