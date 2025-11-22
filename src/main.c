@@ -385,12 +385,14 @@ void cmdLoop()
 	{
 		printf("\e[36m$\e[0m ");
 		size_t memAlloced = 0;
+
 		//* Get the input command
 		if ((getline(&inputCommand, &memAlloced, stdin)) == -1)
 		{
 			perror("Sbash: getline");
 			break;
 		}
+		
 		//* Remove the trailing newline character
 		inputCommand[strcspn(inputCommand, "\n")] = '\0';
 
@@ -400,8 +402,8 @@ void cmdLoop()
 		{
 			executeCommands(args);
 			free(args);
-			free(inputCommand);
 			args = NULL;
+			free(inputCommand);
 			inputCommand = NULL;
 		}
 	}
